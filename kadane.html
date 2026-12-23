@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Best coin run</title>
+<meta name="claude:search" content="A four-page lesson on the maximum subarray problem. Click a first and last coin to collect a continuous run and find the biggest total. Then see brute force list every run, stack buildings and low sea levels into the tallest tower, and step through Kadane's algorithm with C++ and Python code highlighted line by line, ending with O(n) against O(n²). Gold coins and colourful towers on black.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rowdies:wght@400;700&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#181818;--ink:#fff;--soft:#000;--line:#777;--velvet:#000;--deep:#4d0c24;--gold:#f7c23c;--cta:#f7c23c;--ctaink:#2b0a18}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Rowdies,Figtree,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(28px,4vw,40px)}p{margin:0;max-width:66ch}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.in{max-width:1160px;margin:auto;display:grid;gap:20px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,input,select{font:600 16px Figtree,system-ui,sans-serif;min-height:44px;border-radius:10px}
+.b{padding:8px 16px;border:2px solid currentColor;background:none;color:inherit;cursor:pointer}
+.b.main{background:var(--cta);color:var(--ctaink);border-color:var(--cta)}
+.b:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #46c7d9;outline-offset:3px}
+.velvet{background:var(--velvet);color:#fff}
+.velvet .b.main{background:var(--gold);border-color:var(--gold);color:#2b0a18}
+/* tray of coins */
+.tray{background:var(--deep);border-radius:18px;box-shadow:inset 0 6px 14px #0006;padding:16px 10px 12px;overflow-x:auto;color:#fff}
+.coins{display:flex;width:100%}
+.col{flex:1 0 52px;max-width:124px;padding:12px 2px 6px;text-align:center;border-block:3px solid transparent}
+.coins::before,.coins::after{content:"";margin:auto}
+.col.on{background:#ffffff24;border-color:var(--gold)}
+.col.on.l{border-left:3px solid var(--gold);border-radius:16px 0 0 16px}.col.on.r{border-right:3px solid var(--gold);border-radius:0 16px 16px 0}.col.on.l.r{border-radius:16px}
+.col.maybe{background:#ffffff14}
+.coin{display:grid;place-items:center;width:100%;max-width:92px;aspect-ratio:1;margin:auto;padding:0;min-height:0;border:0;border-radius:50%;container-type:inline-size;transition:transform .2s;color:#4a2b00;background:radial-gradient(circle,#ffd95f 0 57%,#c98a10 58% 62%,#f7c23c 63%);box-shadow:inset 0 2px 0 #fff3b8,0 5px 0 #a36c06,0 9px 8px #0006}
+.coin.neg{color:#fff;background:radial-gradient(circle,#5d7482 0 57%,#2c3b45 58% 62%,#4a606d 63%);box-shadow:inset 0 2px 0 #a9bfca,0 5px 0 #22303a,0 9px 8px #0006}
+button.coin{cursor:pointer}button.coin:hover{transform:translateY(-4px)}
+.coin b{font:700 38cqw/1 Rowdies,Figtree,sans-serif}
+.up .coin{transform:translateY(-8px)}
+.idx{display:block;font-size:13px;margin-top:14px;color:#f3c9d5}
+.sum{display:block;min-height:26px;font-weight:700;font-size:clamp(14px,2vw,18px);color:var(--gold);font-variant-numeric:tabular-nums}
+#pop{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:9}
+#pop i{position:absolute;display:grid;place-items:center;font:700 22px/1 Rowdies,Figtree,sans-serif;will-change:transform}
+#pop .note{width:76px;height:38px;border-radius:4px;color:#0f5a2c;background:radial-gradient(circle,#e3f6d9 0 13px,#0000 14px),#7cc98b;border:2px solid #0f5a2c;outline:3px solid #c9efc6}
+#pop .cash{width:38px;height:38px;border-radius:50%;color:#4a2b00;background:radial-gradient(circle,#ffd95f 0 57%,#c98a10 58% 62%,#f7c23c 63%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body style="background:var(--soft)">
+<main id="page1">
+<style>
+.score{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 20px;align-items:center;min-height:92px}
+.score .big{font-size:clamp(52px,8vw,84px);min-width:1.6em;color:var(--gold);font-variant-numeric:tabular-nums}
+#msg{font-size:18px;font-weight:600}#eq{color:#f3c9d5;overflow-wrap:anywhere}
+</style>
+<section class="velvet band"><div class="in">
+<div><h1>Collect the best run of coins</h1>
+<p style="margin-top:10px;font-size:17px">Click a first coin, then a last coin. You take every coin between them, good and bad. Gold coins add to your reward and iron coins take away.</p></div>
+<div class="tray"><div class="coins" id="game"></div></div>
+<div class="score"><div class="big" id="total">0</div><div aria-live="polite"><p id="msg">Click your first coin.</p><p id="eq"></p></div></div>
+<div class="row"><button class="b main" id="new">New coins</button><button class="b" id="clear">Clear selection</button><button class="b" id="show">Show the best run</button><span id="mine"></span></div>
+</div></section>
+
+<style>
+#form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}#form label{flex:1 1 280px;font-weight:600}
+#nums{width:100%;display:block;padding:8px 12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-top:4px}
+#err{color:#ff9aa9;font-weight:600}#err:empty{display:none}
+</style>
+<section class="band" style="border-top:1px solid #333;padding-block:20px"><div class="in" style="gap:12px">
+<form id="form"><label for="nums">Use your own coins (2 to 14 whole numbers, −99 to 99)<input id="nums" autocomplete="off"></label><button class="b main">Place coins</button></form>
+<p id="err" role="alert"></p>
+<div class="row"><span>Try:</span><button class="b" data-p="4,-5,6,-2,3,-1,5,-8,7">Mixed</button><button class="b" data-p="-8,-3,-6,-2,-5,-4">All negative</button><button class="b" data-p="2,5,1,7,3">All positive</button></div>
+</div></section>
+
+<style>
+.go{display:flex;align-items:center;gap:14px;width:max-content;max-width:100%;color:var(--ink);text-decoration:none;font-weight:700;font-size:20px;border-radius:40px}
+.go svg{flex:none;width:68px;height:68px;padding:18px;border-radius:50%;background:var(--cta);color:var(--ctaink);fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.go:hover svg{transform:translateX(5px)}.go.prev:hover svg{transform:translateX(-5px)}
+[hidden]{display:none!important}
+</style>
+<nav class="band" aria-label="Next page"><div class="in"><a class="go" style="margin-left:auto" href="#brute-force"><span>Next: Brute force approach</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M13 4l8 8-8 8"/></svg></a></div></nav>
+</main>
+
+<main id="page2" hidden>
+<style>
+#scan .sum{min-height:44px;line-height:1.25;white-space:pre-line;font-size:15px}
+#fsum{font-size:20px;font-weight:700;color:var(--gold);margin-block:4px}
+#found{font-size:clamp(20px,3vw,28px);font-weight:700;overflow-wrap:anywhere}#why{font-size:17px;min-height:3.2em}
+.velvet select{background:var(--deep);color:#fff;border-color:#fff}
+</style>
+<section class="velvet band"><div class="in">
+<div><h1 id="h2" tabindex="-1" style="outline:0">Brute force approach</h1>
+<p style="margin-top:10px;font-size:17px">Write down every possible continuous run of coins (subarray). Fix the first coin and end at the 1st, 2nd, 3rd and so on. Then start from the second coin and do the same, until the last coin.</p></div>
+<div class="tray"><div class="coins" id="scan"></div></div>
+<div aria-live="polite"><p id="found"></p><p id="fsum"></p><p id="why"></p></div>
+<div class="row"><button class="b main" id="play">Play</button><button class="b" id="back">Back</button><button class="b" id="next">Next step</button><button class="b" id="reset">Restart</button><button class="b" id="all">Show all</button><label>Speed <select id="speed"><option value="1500">Slow</option><option value="800" selected>Normal</option><option value="250">Fast</option></select></label></div>
+</div></section>
+<style>
+#groups{display:grid;gap:16px;align-items:start}
+.grp{background:var(--bg);border-radius:14px;padding:14px 12px;overflow-x:auto;border:2px solid transparent}.grp.live{border-color:var(--cta)}
+.grp h3{margin:0 0 10px;font-size:16px;display:flex;justify-content:space-between;gap:10px}.grp h3 span{font-weight:400}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;padding:3px 12px 3px 3px;border-radius:18px;width:fit-content}.run div{display:flex;gap:2px}
+.run b{font-size:14px;visibility:hidden}.run.got b{visibility:visible}.run b em{font-style:normal;font-size:18px;color:var(--gold)}
+.run i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px dashed var(--line);font:700 13px/1 Figtree,sans-serif;color:transparent}
+.run.got i{border:2px solid #c98a10;background:#ffd95f;color:#4a2b00}.run.got i.neg{border-color:#2c3b45;background:#5d7482;color:#fff}
+.run.cur{background:#8b3a56}
+</style>
+<section class="band"><div class="in">
+<h2><span id="tally"></span></h2><p id="sumup"></p>
+<div id="groups"></div>
+
+</div></section>
+<style>
+#win{border:3px solid var(--gold);border-radius:18px;padding:clamp(18px,3vw,32px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 32px;align-items:center}
+#win .big{font-size:clamp(64px,10vw,112px);color:var(--gold)}#win h2{font-size:clamp(24px,3.4vw,36px)}
+#wrun div{display:flex;flex-wrap:wrap;gap:4px;margin-block:12px 6px}#wrun i{width:44px;height:44px;font-size:17px}
+@media(max-width:560px){#win{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0"><div class="in"><div id="win"><div class="big" id="wsum"></div><div><h2 id="wh"></h2><div class="run got" id="wrun" style="padding:0"></div><p id="wat"></p></div></div></div></section>
+<style>
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:820px){.duo{grid-template-columns:minmax(0,1fr)}}
+#codes .sum{min-height:44px;line-height:1.25;white-space:pre-line;font-size:15px}
+.code{background:var(--bg);border-radius:14px;padding:14px 0}.code .row{padding:0 14px 10px}
+.code pre{margin:0;overflow-x:auto;font:14px/1.8 ui-monospace,Consolas,monospace}.code pre div{width:max-content;min-width:100%;padding:0 16px}
+.code .hit{background:var(--gold);color:#2b0a18;font-weight:700}
+.b[aria-pressed=true]{background:var(--cta);color:var(--ctaink);border-color:var(--cta)}
+.vals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.vals div{display:flex;flex-direction:column;justify-content:space-between;background:var(--bg);border-radius:14px;padding:10px 14px;font-size:15px}.vals b{display:block;font-size:28px;line-height:1.2;color:var(--gold)}
+@media(max-width:560px){.vals{grid-template-columns:1fr 1fr}}
+#notes{list-style:none;margin:0;padding:0;display:grid;gap:8px}#notes li{background:var(--bg);border:2px solid transparent;border-radius:14px;padding:10px 14px}#notes li.hot{border-color:var(--gold)}#notes code{color:var(--gold);font-weight:700}
+</style>
+<section class="band" style="border-top:1px solid #333"><div class="in" id="codes">
+<h2>Code explanation</h2>
+<div style="border:3px solid var(--gold);border-radius:18px;padding:18px 22px;display:grid;gap:8px"><p style="font-size:20px;font-weight:700">Why does max_sum start at −∞ (minus infinity) and not 0?</p>
+<p>Because the best sum could be a negative number. Take the coins [−8, −3, −2]: the best sum is −2. If max_sum started at 0, no sum would be larger than 0, so the answer would stay 0, which is wrong. Every sum is larger than −∞, so the first sum always replaces it.</p></div>
+<div class="tray"><div class="coins" id="trace"></div></div>
+<div class="vals"><div>i (start index)<b id="vi"></b></div><div>j (end index)<b id="vj"></b></div><div>current sum value of chosen array<b id="vs"></b></div><div>best found so far<b id="vm"></b></div></div>
+<div class="row"><button class="b main" id="cplay">Play</button><button class="b" id="cback">Back</button><button class="b" id="cnext">Next line</button><button class="b" id="creset">Restart</button><label>Speed <select id="cspeed"><option value="1500">Slow</option><option value="800" selected>Normal</option><option value="200">Fast</option></select></label><span id="ccount"></span></div>
+<div class="duo"><div class="code"><div class="row"><button class="b" id="cpp">C++</button><button class="b" id="py">Python</button></div><pre id="src"></pre></div>
+<ul id="notes">
+<li>Before the loops, the maximum sum starts at <code>−∞</code> (minus infinity), so the first sum we find always replaces it.</li>
+<li>The outer loop: <code>i</code> acts as the <b>start index</b> of the chosen array.</li>
+<li>The inner loop: <code>j</code> acts as the <b>end index</b>. It begins at i and moves right to the last coin.</li>
+<li><code>sum</code> is the sum of the current array, from i to j. It is the same number shown as SUM OF CHOSEN ARRAY near each possibility above. It goes back to 0 for every new start.</li>
+<li>If the current sum is larger than the maximum sum, the maximum sum changes to the current sum. This is checked for every j, so no possibility is missed.</li>
+<li>When both loops finish, the maximum sum is the answer.</li>
+</ul></div>
+<div class="row" style="justify-content:space-between;gap:20px"><a class="go prev" href="#game-page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3M11 4l-8 8 8 8"/></svg><span>Back to the game</span></a><a class="go" style="margin-left:auto" href="#building-game"><span>Next: Tallest building game</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M13 4l8 8-8 8"/></svg></a></div>
+</div></section>
+</main>
+<main id="page3" hidden>
+<style>
+.town{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:660px){.town{grid-template-columns:minmax(0,1fr)}}
+/* the script sets --z: height of the ground line in the scene */
+.scene{position:relative;height:clamp(340px,46vw,480px);border:1px solid #333;border-radius:18px;overflow:hidden;background:radial-gradient(circle at 84% 12%,#f4ecd0 0 20px,#0000 21px),radial-gradient(circle at 12% 9%,#fff 0 1.5px,#0000 2px),radial-gradient(circle at 30% 20%,#fff 0 1px,#0000 2px),radial-gradient(circle at 62% 7%,#fff 0 1.5px,#0000 2px),radial-gradient(circle at 92% 34%,#fff 0 1px,#0000 2px),#000}
+.scene div{position:absolute}
+.earth{bottom:0;height:var(--z);width:28%;background:linear-gradient(#5e8a3a 0 6px,#6b432a 6px 34%,#54331f 34% 68%,#3e2516 68%)}
+#pit{left:28%;width:44%;bottom:0;height:var(--z);background:#0c0c0c;border-inline:5px solid #8b8f94}
+#water{left:28%;width:44%;bottom:0;background:linear-gradient(#5fd0ea 0 4px,#1f8fc0 4px,#0d4a78);border-inline:5px solid #8b8f94;transition:height .7s}
+.tower{background-image:linear-gradient(90deg,var(--w) 25%,#0000 25% 75%,var(--w) 75%),linear-gradient(var(--w) 28%,#ffe9a3 28% 76%,var(--w) 76%);box-shadow:inset -10px 0 #0003;border-top:3px solid #fff}
+#tower{left:37%;width:26%;transition:bottom .6s}.stack div{left:0;right:0;transition:height .5s}
+#zero{left:0;right:0;bottom:var(--z);border-top:2px dashed #fff}#zero span,#top span{position:absolute;font-weight:700;font-size:14px;background:#000;padding:0 8px;border-radius:6px;white-space:nowrap}
+#zero span{left:8px;bottom:4px}
+#top{left:37%;right:0;border-top:3px solid var(--gold);transition:bottom .7s}#top span{right:8px;bottom:5px;color:var(--gold);font-size:17px}
+#level{right:8px;font-weight:700;font-size:14px;color:#8fe0f5;background:#000;padding:0 8px;border-radius:6px;transition:bottom .7s}
+.line{overflow-x:auto;padding:4px}
+.arr{display:grid;grid-auto-flow:column;grid-template-rows:auto auto auto;grid-auto-columns:minmax(66px,1fr);min-width:max-content}
+.arr em{font:700 18px/1.4 Figtree,sans-serif;color:var(--gold);text-align:center;min-height:26px}.arr small{text-align:center;font-size:14px;color:#bbb;padding-top:6px}
+.pick{padding:10px 4px 8px;background:#181818;color:#fff;border:2px solid #999;border-radius:0;margin-left:-2px;cursor:pointer;display:grid;justify-items:center;gap:6px;font-size:20px}
+.pick:hover{background:#2a2a2a}.pick.sel{background:#4a3a10;border-block-color:var(--gold);box-shadow:inset 0 4px var(--gold),inset 0 -4px var(--gold)}.pick.l{box-shadow:inset 4px 0 var(--gold),inset 0 4px var(--gold),inset 0 -4px var(--gold)}.pick.r{box-shadow:inset -4px 0 var(--gold),inset 0 4px var(--gold),inset 0 -4px var(--gold)}.pick.l.r{box-shadow:inset 0 0 0 4px var(--gold)}.pick.maybe{background:#2b2616}
+.pick span{position:relative;display:block;width:80%;max-width:70px;height:66px;overflow:hidden}
+.pick i{position:absolute;bottom:0;left:0;right:0;display:block}
+#town-say{font-size:17px;min-height:4.7em}#sumline{font-size:clamp(22px,3vw,28px);font-weight:700}
+</style>
+<section class="velvet band"><div class="in">
+<div><h1 id="h3" tabindex="-1" style="outline:0">Make the tallest building</h1>
+<p style="margin-top:10px;font-size:17px">Click a first box, then a last box. You take every box between them, in order. To go on, click the box next to your selection. A building makes your tower taller. A low sea level sinks the whole tower, sometimes below the ground (0).</p></div>
+<div class="line"><div id="arr" class="arr"></div></div>
+<div class="town"><div id="scene" class="scene" role="img" aria-label="Tower made from the chosen boxes, standing on the sea"><div class="earth" style="left:0"></div><div class="earth" style="right:0"></div><div id="pit"></div><div id="water"></div><div id="tower" class="stack"></div><div id="zero"><span>Ground (0)</span></div><div id="level"></div><div id="top"><span></span></div></div>
+<div style="display:grid;gap:18px"><div aria-live="polite"><p id="sumline"></p><p id="town-say"></p></div>
+<div class="row"><button class="b main" id="tnew">New town</button><button class="b" id="tclear">Clear selection</button><button class="b" id="tshow">Show the tallest</button><span id="tmine"></span></div></div></div>
+<div class="row" style="justify-content:space-between;gap:20px"><a class="go prev" href="#brute-force"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3M11 4l-8 8 8 8"/></svg><span>Back to brute force</span></a><a class="go" style="margin-left:auto" href="#kadane"><span>Next: Kadane's algorithm</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M13 4l8 8-8 8"/></svg></a></div>
+</div></section>
+</main>
+<main id="page4" hidden>
+<style>
+#duel{height:clamp(320px,40vw,440px)}
+#duel .earth{left:0;width:100%}
+.hole{bottom:0;height:var(--z);background:#0c0c0c;border-inline:5px solid #8b8f94;width:30%}
+.sea{bottom:0;width:30%;background:linear-gradient(#5fd0ea 0 4px,#1f8fc0 4px,#0d4a78);border-inline:5px solid #8b8f94;transition:height .5s}
+.stack{width:20%;height:100%;transition:bottom .5s}
+.tag{width:48%;text-align:center;font-weight:700;font-size:clamp(14px,2vw,19px);transition:bottom .5s;padding-bottom:4px;z-index:2}.tag span{background:#000;border-radius:6px;padding:1px 8px;white-space:nowrap}
+.A{left:10%}.B{left:60%}.stack.A{left:15%}.stack.B{left:65%}.tag.A{left:1%}.tag.B{left:51%;color:var(--gold)}
+.kvals{display:grid;grid-template-columns:1fr 1fr;gap:12px}.kvals div{background:#181818;border-radius:14px;padding:12px 16px;display:flex;flex-direction:column;justify-content:space-between}.kvals div+div{border:2px solid var(--gold)}.kvals b{font-size:44px;line-height:1.1}.kvals div+div b{color:var(--gold)}
+#ksay{font-size:19px;font-weight:600;min-height:3.1em}
+#knotes{list-style:none;margin:0;padding:0;display:grid;gap:8px}#knotes li{background:#181818;border:2px solid transparent;border-radius:14px;padding:10px 14px}#knotes li.hot{border-color:var(--gold)}#knotes code{color:var(--gold);font-weight:700}
+.arr div.pick{cursor:default}
+</style>
+<section class="velvet band"><div class="in">
+<div><h1 id="h4" tabindex="-1" style="outline:0">Kadane's algorithm</h1>
+<p style="margin-top:10px;font-size:17px">Walk along the boxes only once. Keep two heights: the building you are making now (current sum) and the tallest building found so far (best sum). If the current building is below the ground, leave it and start a new one from the ground.</p></div>
+<div class="line"><div id="karr" class="arr"></div></div>
+<div class="row"><button class="b main" id="kplay">Play</button><button class="b" id="kback">Back</button><button class="b" id="knext">Next line</button><button class="b" id="kreset">Restart</button><label>Speed <select id="kspeed"><option value="1800">Slow</option><option value="1000" selected>Normal</option><option value="350">Fast</option></select></label><span id="kcount"></span></div>
+<p id="ksay" aria-live="polite"></p>
+<div id="duel" class="scene" role="img" aria-label="Left: the current building. Right: the tallest building so far."><div class="earth"></div><div class="hole A"></div><div class="hole B"></div><div class="sea A" id="kwa"></div><div class="sea B" id="kwb"></div><div class="stack A" id="kta"></div><div class="stack B" id="ktb"></div><div id="kzero" style="left:0;right:0;bottom:var(--z);border-top:2px dashed #fff"></div><div style="left:50%;transform:translateX(-50%);bottom:calc(var(--z) - 28px);font-size:14px;font-weight:700;background:#000;border-radius:6px;padding:0 6px;white-space:nowrap">Ground (0)</div><div class="tag A" id="kga"><span></span></div><div class="tag B" id="kgb"><span></span></div></div>
+<div class="kvals"><div>Height of the current building (current sum)<b id="kcur"></b></div><div>Height of the tallest building so far (best sum)<b id="kbest"></b></div></div>
+<div class="duo"><div class="code"><div class="row"><button class="b" id="kcpp">C++</button><button class="b" id="kpy">Python</button></div><pre id="ksrc" class="scroll"></pre></div>
+<ul id="knotes">
+<li>The current sum starts at <code>0</code>, which is the ground. The best sum starts at <code>−∞</code> (minus infinity), because the best could be a negative number.</li>
+<li>There is only <b>one loop</b>. <code>i</code> visits each box once, from left to right.</li>
+<li>Is the current building <b>below the ground</b> (current sum less than 0)? Then leave it and start a new one from the ground (current sum = 0). Starting from below the ground would only make the next building shorter.</li>
+<li>Add the box. A building makes the current building taller, a low sea level sinks it. The <code>current sum</code> is its height.</li>
+<li>Is the current building taller than the tallest so far? Then the <code>best sum</code> becomes this height.</li>
+<li>After the last box, the best sum is the height of the tallest building.</li>
+</ul></div>
+</div></section>
+<style>
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:660px){.cmp{grid-template-columns:minmax(0,1fr)}}
+.cmp>div{background:#181818;border-radius:18px;padding:20px 22px;display:grid;gap:8px;align-content:start}.cmp .big{font-size:clamp(44px,7vw,68px)}.cmp h3{margin:0;font-size:20px}
+.cmp>.good{border:3px solid var(--gold)}.good .big{color:var(--gold)}
+.cmp i{display:block;height:26px;border-radius:6px;background:#8ba3b0}.cmp .good i{background:var(--gold)}
+#grow{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}#grow th,#grow td{text-align:right;padding:10px 8px;border-bottom:1px solid #444}#grow th{font-size:15px}#grow td:last-child{color:var(--gold);font-weight:700}
+</style>
+<section class="band" style="border-top:1px solid #333"><div class="in">
+<h2>Time complexity: O(n) is better than O(n²)</h2>
+<p>Here n = number of boxes. Time complexity tells how the work grows when n grows.</p>
+<div class="cmp"><div><h3>Brute force</h3><div class="big">O(n²)</div><p>Two loops, one inside the other. For every start index i, the end index j walks to the last box. The work is n + (n − 1) + … + 1 = n(n + 1)/2, which grows like n².</p><i></i><b id="kn2"></b></div>
+<div class="good"><h3>Kadane's algorithm</h3><div class="big">O(n)</div><p>One loop. Each box is added once and never visited again. The current sum already holds the best height ending at the previous box, so there is no need to go back and try every start.</p><i id="kbar"></i><b id="kn1"></b></div></div>
+<table id="grow"><thead><tr><th>Boxes (n)</th><th>Brute force, O(n²)</th><th>Kadane, O(n)</th></tr></thead><tbody></tbody></table>
+<p>If the number of boxes doubles, Kadane does 2 times the work, but brute force does about 4 times the work.</p>
+<a class="go prev" href="#building-game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3M11 4l-8 8 8 8"/></svg><span>Back to the building game</span></a>
+</div></section>
+</main>
+<div id="pop" aria-hidden="true"></div>
+<script>{
+const $=i=>document.getElementById(i),fmt=n=>n<0?'−'+-n:''+n,sgn=n=>n>0?'+'+n:fmt(n);
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let a=[4,-5,6,-2,3,-1,5,-8,7],first=-1,sel=null,shown=0,mine=null,timer=0,top={};
+
+// best run: try every start with every end
+function find(a){let m={best:-Infinity};
+  a.forEach((_,l)=>{let t=0;for(let r=l;r<a.length;r++){t+=a[r];if(t>m.best)m={best:t,L:l,R:r}}});return m}
+const cols=(tag)=>a.map((v,i)=>`<div class="col"><${tag} class="coin${v<0?' neg':''}" ${tag=='button'?`data-i="${i}" aria-label="Coin ${i}, value ${v}"`:''}><b>${sgn(v)}</b></${tag}><span class="idx">${i}</span><span class="sum"></span></div>`).join('');
+function mark(id,l,r,sums,extra=()=>''){
+  [...$(id).children].forEach((c,i)=>{const on=i>=l&&i<=r;
+    c.className='col'+(on?' on up':'')+(on&&i==l?' l':'')+(on&&i==r?' r':'')+extra(i);
+    c.lastChild.textContent=sums[i]==null?'':fmt(sums[i])});
+}
+
+// dollars burst out of the winning coins, fly up, then flutter down
+function popDollars(l,r){
+  $('pop').replaceChildren();if(calm)return;
+  const c=$('game').children,A=c[l].getBoundingClientRect(),B=c[r].getBoundingClientRect(),H=innerHeight,rnd=(x,y)=>x+Math.random()*(y-x);
+  const y=Math.max(60,Math.min(H-60,A.top+A.height/2)),wide=Math.min(innerWidth*.45,480);
+  for(let k=0;k<60;k++){
+    const d=document.createElement('i');d.className=k%3?'note':'cash';d.textContent='$';
+    d.style.left=rnd(A.left,B.right)-30+'px';d.style.top=y-20+'px';$('pop').append(d);
+    const dx=rnd(-wide,wide),up=-rnd(.25,.9)*Math.max(y,260),down=H-y+80,a=rnd(-200,200),f=k%3?rnd(360,1080):0;
+    const t=(x,y,s,q)=>`translate(${x}px,${y}px) rotate(${a*q}deg) rotateX(${f*q}deg) scale(${s})`;
+    d.animate([{transform:t(0,0,.2,0),easing:'cubic-bezier(.1,.7,.3,1)'},{transform:t(dx*.7,up,1.1,.4),offset:.3,easing:'cubic-bezier(.5,0,.8,.6)'},{transform:t(dx,down,1,1)}],{duration:rnd(2200,3600),delay:rnd(0,350),fill:'both'}).onfinish=()=>d.remove();
+  }
+}
+
+// ---- game ----
+function drawGame(hover=-1){
+  if(!sel){
+    mark('game',first,first,first<0?[]:{[first]:a[first]},i=>first>=0&&hover>=0&&i>=Math.min(first,hover)&&i<=Math.max(first,hover)?' maybe':'');
+    $('total').textContent=first<0?0:fmt(a[first]);$('eq').textContent='';return}
+  const [l,r]=sel,sums={};let t=0,e='';
+  for(let i=l;i<=shown;i++){t+=a[i];sums[i]=t;e+=i==l?fmt(a[i]):(a[i]<0?' − ':' + ')+Math.abs(a[i])}
+  mark('game',l,shown,sums,i=>i>shown&&i<=r?' maybe':'');
+  $('total').textContent=fmt(t);$('eq').textContent=e+' = '+fmt(t);
+  return t;
+}
+function collect(l,r,reveal){
+  clearTimeout(timer);sel=[l,r];first=-1;shown=calm?r:l;$('msg').textContent='Collecting, left to right…';
+  const tick=()=>{const t=drawGame();
+    if(shown<r){shown++;timer=setTimeout(tick,480);return}
+    const best=top.best;
+    if(reveal)$('msg').textContent=`The best run is index ${l} to ${r}, worth ${fmt(best)}.`;
+    else{mine=mine==null?t:Math.max(mine,t);$('mine').textContent='Your best: '+fmt(mine);
+      $('msg').textContent=t==best?'That is the maximum reward. No run does better.':'A better run exists. Click a new first coin to try again.';if(t==best)popDollars(l,r)}
+  };tick();
+}
+function clearSel(){clearTimeout(timer);first=-1;sel=null;$('msg').textContent='Click your first coin.';drawGame()}
+$('game').onclick=e=>{const b=e.target.closest('.coin');if(!b)return;const i=+b.dataset.i;
+  if(first<0){clearTimeout(timer);sel=null;first=i;$('msg').textContent='Now click your last coin. Click the same coin to take only that one.';drawGame()}
+  else collect(Math.min(first,i),Math.max(first,i))};
+$('game').onpointerover=e=>{const b=e.target.closest('.coin');if(b&&first>=0)drawGame(+b.dataset.i)};
+$('clear').onclick=clearSel;
+$('show').onclick=()=>{const f=top;collect(f.L,f.R,true)};
+$('new').onclick=()=>{let b,f;do{b=Array.from({length:9},()=>{const n=1+Math.floor(Math.random()*9);return Math.random()<.5?n:-n});f=find(b)}while(f.R-f.L<2||f.R-f.L>6||!b.slice(f.L,f.R+1).some(v=>v<0));load(b)};
+
+// ---- page 2: every possible run ----
+let runs=[],k=0,playing=0;
+const add=(l,r)=>a.slice(l,r+1).reduce((x,y)=>x+y,0);
+function setRuns(){
+  runs=[];a.forEach((_,l)=>{for(let r=l;r<a.length;r++)runs.push([l,r])});
+  $('scan').innerHTML=cols('div');
+  $('groups').style.gridTemplateColumns=`repeat(auto-fill,minmax(min(100%,${a.length*32+260}px),1fr))`;
+  $('groups').innerHTML=a.map((v,l)=>`<div class="grp"><h3>Start at index ${l} (${sgn(v)})<span>${a.length-l} run${a.length-l>1?'s':''}</span></h3>${a.slice(l).map((_,j)=>`<div class="run"><div>${a.slice(l,l+j+1).map(x=>`<i class="${x<0?'neg':''}">${sgn(x)}</i>`).join('')}</div><b>SUM OF CHOSEN ARRAY = <em>${fmt(add(l,l+j))}</em></b></div>`).join('')}</div>`).join('');
+  const n=a.length;$('sumup').textContent=(n>4?`${n} + ${n-1} + … + 1`:a.map((_,i)=>n-i).join(' + '))+` = ${runs.length} possible runs for ${n} coins.`;
+  goRun(0);
+}
+function drawRun(){
+  const [l,r]=runs[k],n=a.length,last=k==runs.length-1;
+  mark('scan',l,r,l==r?{[l]:'start\nend'}:{[l]:'start',[r]:'end'});
+  $('found').textContent='[ '+a.slice(l,r+1).map(fmt).join(', ')+' ]';
+  $('fsum').textContent='SUM OF CHOSEN ARRAY = '+fmt(add(l,r));
+  $('why').textContent=`Start at index ${l}, end at index ${r}. `+(last?'That was the last coin, so every possible run is listed.':r==n-1?`The end reached the last coin, so next start from index ${l+1}.`:'Next, move the end one coin to the right.');
+  document.querySelectorAll('#groups .run').forEach((e,i)=>e.className='run'+(i<=k?' got':'')+(i==k?' cur':''));
+  [...$('groups').children].forEach((e,i)=>e.className='grp'+(i==l?' live':''));
+  $('tally').textContent=`${k+1} of ${runs.length} runs found`;
+  // biggest sum among the runs found so far
+  let w=0,ties=0;const sums=runs.slice(0,k+1).map(q=>add(...q));sums.forEach((v,i)=>{if(v>sums[w])w=i});ties=sums.filter(v=>v==sums[w]).length-1;
+  const [x,y]=runs[w];$('wsum').textContent=fmt(sums[w]);$('wh').textContent=last?'Maximum possible sum':'Maximum sum found so far';
+  $('wrun').innerHTML='<div>'+a.slice(x,y+1).map(v=>`<i class="${v<0?'neg':''}">${sgn(v)}</i>`).join('')+'</div>';
+  $('wat').textContent=`Given by the array from index ${x} to index ${y}.`+(ties?` ${ties} other run${ties>1?'s give':' gives'} the same sum.`:'')+(last?'':` ${runs.length-k-1} runs are still to be checked.`);
+  $('back').disabled=!k;$('next').disabled=$('all').disabled=last;
+  $('play').textContent=playing?'Pause':last?'Play again':'Play';
+}
+function halt(){clearTimeout(playing);playing=0}
+function goRun(n){halt();k=Math.max(0,Math.min(runs.length-1,n));drawRun()}
+function loop(){playing=setTimeout(()=>{k++;if(k>=runs.length-1){k=runs.length-1;playing=0}else loop();drawRun()},+$('speed').value)}
+$('play').onclick=()=>{if(playing)halt();else{if(k==runs.length-1)k=0;loop()}drawRun()};
+$('next').onclick=()=>goRun(k+1);$('back').onclick=()=>goRun(k-1);$('reset').onclick=()=>goRun(0);$('all').onclick=()=>goRun(runs.length-1);
+// ---- page 2: code, one frame per executed line ----
+const CODE={
+cpp:[['','int maxSubarraySum(vector<int>& a) {'],['','  int n = a.size();'],['init','  int maxSum = INT_MIN;  // -infinity'],['i','  for (int i = 0; i < n; i++) {'],['zero','    int sum = 0;'],['j','    for (int j = i; j < n; j++) {'],['add','      sum = sum + a[j];'],['if','      if (sum > maxSum) {'],['upd','        maxSum = sum;'],['','      }'],['','    }'],['','  }'],['ret','  return maxSum;'],['','}']],
+py:[['','def max_subarray_sum(a):'],['','    n = len(a)'],['init',"    max_sum = float('-inf')"],['i','    for i in range(0, n):'],['zero','        total = 0          # sum'],['j','        for j in range(i, n):'],['add','            total = total + a[j]'],['if','            if total > max_sum:'],['upd','                max_sum = total'],['ret','    return max_sum']]};
+const NOTE={init:0,i:1,j:2,zero:3,add:3,if:4,upd:4,ret:5};
+let steps=[],c=0,cplaying=0,lang='cpp';
+function setCode(){
+  steps=[];let max=-Infinity;const f=(k,i,j,sum)=>steps.push({k,i,j,sum,max}),n=a.length;
+  f('init');
+  for(let i=0;i<n;i++){f('i',i);let sum=0;f('zero',i,null,sum);
+    for(let j=i;j<n;j++){f('j',i,j,sum);sum+=a[j];f('add',i,j,sum);f('if',i,j,sum);if(sum>max){max=sum;f('upd',i,j,sum)}}}
+  f('ret');$('trace').innerHTML=cols('div');goCode(0);
+}
+function drawCode(){
+  const s=steps[c],end=c==steps.length-1,show=v=>v==null?'–':v==-Infinity?'−∞':fmt(v),r=s.j??s.i;
+  mark('trace',s.i??-1,r??-1,s.i==null?{}:s.j==null?{[s.i]:'i'}:s.i==s.j?{[s.i]:'i\nj'}:{[s.i]:'i',[s.j]:'j'});
+  $('vi').textContent=show(s.i);$('vj').textContent=show(s.j);$('vs').textContent=show(s.sum);$('vm').textContent=show(s.max);
+  $('src').replaceChildren(...CODE[lang].map(([k,t])=>{const d=document.createElement('div');d.textContent=t;if(k==s.k)d.className='hit';return d}));
+  [...$('notes').children].forEach((e,i)=>e.className=i==NOTE[s.k]?'hot':'');
+  for(const l of['cpp','py'])$(l).setAttribute('aria-pressed',l==lang);
+  $('ccount').textContent=`Line step ${c+1} of ${steps.length}`;$('cback').disabled=!c;$('cnext').disabled=end;
+  $('cplay').textContent=cplaying?'Pause':end?'Play again':'Play';
+}
+function chalt(){clearTimeout(cplaying);cplaying=0}
+function goCode(n){chalt();c=Math.max(0,Math.min(steps.length-1,n));drawCode()}
+function cloop(){cplaying=setTimeout(()=>{c++;if(c>=steps.length-1){c=steps.length-1;cplaying=0}else cloop();drawCode()},+$('cspeed').value)}
+$('cplay').onclick=()=>{if(cplaying)chalt();else{if(c==steps.length-1)c=0;cloop()}drawCode()};
+$('cnext').onclick=()=>goCode(c+1);$('cback').onclick=()=>goCode(c-1);$('creset').onclick=()=>goCode(0);
+for(const l of['cpp','py'])$(l).onclick=()=>{lang=l;drawCode()};
+// ---- page 3: tallest building. Same numbers as the coins: positive = building, negative = sea level ----
+const HUE=['#c2483d','#3d74c2','#8a4fb0','#2f8f83','#c9772b'];
+let tf=-1,ts=null,tn=0,tt=0,tall=null,lo=-1,hi=1;
+const pct=v=>100*(v-lo)/(hi-lo)+'%',tidy=()=>{clearTimeout(tt);tf=-1;ts=null};
+const icon=(v,i,h)=>`<span>${v>0?`<i class="tower" style="--w:${HUE[i%5]};left:15%;right:15%;height:${10+h*54}px;background-size:50% 100%,100% ${100/Math.min(v,9)}%"></i>`:`<i style="height:60px;background:#6b432a;border-top:3px solid #5e8a3a"></i><i style="left:22%;right:22%;height:60px;background:#0c0c0c"></i><i style="left:22%;right:22%;height:${56-h*46}px;background:#1f8fc0;border-top:2px solid #5fd0ea"></i>`}</span>`;
+function setTown(){
+  const big=Math.max(1,...a.map(Math.abs)),low=a.reduce((x,v)=>x+Math.min(v,0),0);
+  hi=Math.max(top.best,1);hi+=(hi-low)*.16+.5;lo=Math.min(low*1.15-1,-hi*.2);for(const q of['scene','duel'])$(q).style.setProperty('--z',pct(0));
+  $('arr').innerHTML=a.map((v,i)=>{const h=Math.abs(v)/big;
+    return `<button class="pick" data-i="${i}" aria-label="Index ${i}, ${v>0?'building with '+v+' floors':'sea level '+v}">${icon(v,i,h)}${sgn(v)}</button><small>${i}</small><em></em>`}).join('');
+  tall=null;$('tmine').textContent='';clearTown();
+}
+const floors=(v,i,fl,box)=>`<div class="tower" style="--w:${HUE[i%5]};bottom:${100*fl/(hi-lo)}%;height:${100*v/(hi-lo)}%;background-size:25% 100%,100% ${100/Math.max(1,Math.min(v,Math.floor(v*box.clientHeight/(hi-lo)/7)))}%"></div>`;
+function drawTown(hover=-1){
+  const [l,r]=ts||[tf,tf],n=ts?tn:tf;let base=0,fl=0,eq='',html='',run={};
+  if(l>=0)for(let i=l;i<=n;i++){const v=a[i];
+    if(v>0){html+=floors(v,i,fl,$('scene'));fl+=v}else base+=v;
+    run[i]=base+fl;eq+=i==l?fmt(v):(v<0?' − ':' + ')+Math.abs(v)}
+  const t=base+fl,done=ts&&n==r;
+  document.querySelectorAll('#arr .pick').forEach((e,i)=>{const on=l>=0&&i>=l&&i<=n,end=n,m=!on&&(ts?i>n&&i<=r:tf>=0&&hover>=0&&i>=Math.min(tf,hover)&&i<=Math.max(tf,hover));
+    e.className='pick'+(on?' sel':'')+(on&&i==l?' l':'')+(on&&i==end?' r':'')+(m?' maybe':'')});
+  document.querySelectorAll('#arr em').forEach((e,i)=>e.textContent=run[i]==null?'':fmt(run[i]));
+  const T=$('tower');T.innerHTML=html;T.style.bottom=pct(base);T.style.height='100%';
+  $('water').style.height=pct(base);$('level').textContent='Sea '+fmt(base);$('level').style.bottom=`calc(${pct(base)} - 26px)`;
+  $('top').hidden=l<0;$('top').style.bottom=pct(t);$('top').firstChild.textContent='Height '+fmt(t);$('top').style.borderTopWidth=done&&t==top.best?'6px':'3px';
+  $('sumline').textContent=l>=0?(l==n?'Height = ':eq+' = ')+fmt(t):'Height = 0';
+  return {t,base,fl,done};
+}
+function buildTown(l,r,reveal,from=l){
+  clearTimeout(tt);tf=-1;ts=[l,r];tn=calm?r:from;
+  const tick=()=>{const {t,base,fl,done}=drawTown(),v=a[tn];
+    if(!done){$('town-say').textContent=v>0?`Building with ${v} floors: the tower grows by ${v}.`:`Sea level ${fmt(v)}: the whole tower sinks by ${-v}.`;tn++;tt=setTimeout(tick,800);return}
+    const hid=Math.min(-base,fl);
+    if(!reveal){tall=tall==null?t:Math.max(tall,t);$('tmine').textContent='Your tallest: '+fmt(tall)}
+    $('town-say').textContent=(!fl?'There is no building here, only low sea.':hid?`${hid} of the ${fl} floors ${hid>1?'are':'is'} below the ground.`:'The whole tower is above the ground.')+(t==top.best?' This is the tallest possible.':' A taller one is possible. Click the next box to go on, or any other box to start again.');
+  };tick();
+}
+function clearTown(){tidy();drawTown();$('town-say').textContent='Click your first box.'}
+$('arr').onclick=e=>{const b=e.target.closest('.pick');if(!b)return;const i=+b.dataset.i;
+  // a box touching the current selection continues it, any other box starts a new one
+  if(tf<0&&ts&&i==ts[1]+1)buildTown(ts[0],i,false,Math.min(tn+1,i));
+  else if(tf<0&&ts&&i==ts[0]-1)buildTown(i,ts[1]);
+  else if(tf<0){tidy();tf=i;drawTown();$('town-say').textContent=(a[i]>0?`Building with ${a[i]} floors.`:`Sea level ${fmt(a[i])}: the sea is ${-a[i]} below the ground, so the next building starts from down there.`)+' Now click your last box, or the same box to take only this one.'}
+  else buildTown(Math.min(tf,i),Math.max(tf,i))};
+$('arr').onpointerover=e=>{const b=e.target.closest('.pick');if(b&&tf>=0)drawTown(+b.dataset.i)};
+$('tclear').onclick=clearTown;$('tshow').onclick=()=>buildTown(top.L,top.R,true);$('tnew').onclick=()=>$('new').click();
+
+// ---- page 4: Kadane's algorithm, one frame per executed line ----
+const KCODE={
+cpp:[['','int kadane(vector<int>& a) {'],['init','  int currentSum = 0;'],['init','  int bestSum = INT_MIN;  // -infinity'],['for','  for (int i = 0; i < (int)a.size(); i++) {'],['neg','    if (currentSum < 0) {'],['zero','      currentSum = 0;'],['','    }'],['add','    currentSum = currentSum + a[i];'],['if','    if (currentSum > bestSum) {'],['upd','      bestSum = currentSum;'],['','    }'],['','  }'],['ret','  return bestSum;'],['','}']],
+py:[['','def kadane(a):'],['init','    current_sum = 0'],['init',"    best_sum = float('-inf')"],['for','    for i in range(0, len(a)):'],['neg','        if current_sum < 0:'],['zero','            current_sum = 0'],['add','        current_sum = current_sum + a[i]'],['if','        if current_sum > best_sum:'],['upd','            best_sum = current_sum'],['ret','    return best_sum']]};
+const KNOTE={init:0,for:1,neg:2,zero:2,add:3,if:4,upd:4,ret:5};
+let ks=[],kc=0,kp=0;
+function setKadane(){
+  ks=[];let cur=0,best=-Infinity,s=0,e=-1,L=0,R=-1,h=[];
+  // s..e = boxes in the current building, L..R = boxes in the tallest one
+  const f=(k,i,t)=>ks.push({k,i,cur,best,s,e,L,R,h:[...h],t});
+  f('init',-1,'Start at the ground. No building has been made yet.');
+  a.forEach((v,i)=>{
+    f('for',i,`Go to index ${i}. ${v>0?`It is a building with ${v} floors.`:`It is a sea level of ${fmt(v)}.`}`);
+    f('neg',i,cur<0?`Is the current building below the ground? Yes, its height is ${fmt(cur)}.`:`Is the current building below the ground? No, its height is ${fmt(cur)}, so keep building on it.`);
+    if(cur<0){cur=0;s=i;e=i-1;f('zero',i,'Leave that building. Start a new one from the ground, height 0.')}
+    const o=cur;cur+=v;e=i;h[i]=cur;
+    f('add',i,`${v>0?'The building grows':'The low sea sinks the building'}: ${fmt(o)} ${v<0?'−':'+'} ${Math.abs(v)} = ${fmt(cur)}.`);
+    const up=cur>best,b=best==-Infinity?'−∞':fmt(best);
+    f('if',i,`Is ${fmt(cur)} taller than the tallest so far, ${b}? ${up?'Yes.':'No, so the tallest stays the same.'}`);
+    if(up){best=cur;L=s;R=i;f('upd',i,`This is the new tallest building, height ${fmt(best)}.`)}
+  });
+  f('ret',-1,`Finished. The tallest building has height ${fmt(best)}, from index ${L} to index ${R}.`);
+  const big=Math.max(1,...a.map(Math.abs)),n=a.length,m=n*(n+1)/2,num=x=>x.toLocaleString('en-US');
+  $('karr').innerHTML=a.map((v,i)=>`<div class="pick">${icon(v,i,Math.abs(v)/big)}${sgn(v)}</div><small>${i}</small><em></em>`).join('');
+  $('kn2').textContent=`${m} sums for these ${n} boxes`;$('kn1').textContent=`${n} sums for these ${n} boxes`;$('kbar').style.width=100*n/m+'%';
+  $('grow').tBodies[0].innerHTML=[10,100,1000,10000].map(x=>`<tr><td>${num(x)}</td><td>${num(x*(x+1)/2)}</td><td>${num(x)}</td></tr>`).join('');
+  goK(0);
+}
+function raise(side,l,r,label){
+  let base=0,fl=0,html='';for(let i=l;i<=r;i++){const v=a[i];if(v>0){html+=floors(v,i,fl,$('duel'));fl+=v}else base+=v}
+  $('kt'+side).innerHTML=html;$('kt'+side).style.bottom=pct(base);$('kw'+side).style.height=pct(base);
+  $('kg'+side).style.bottom=pct(Math.max(base+fl,0));$('kg'+side).firstChild.textContent=label;
+}
+function drawK(){
+  const s=ks[kc],end=kc==ks.length-1,b=s.best==-Infinity?'−∞':fmt(s.best),[l,r]=end?[s.L,s.R]:[s.s,s.e];
+  document.querySelectorAll('#karr .pick').forEach((e,i)=>{const on=i>=l&&i<=r;e.className='pick'+(on?' sel':'')+(on&&i==l?' l':'')+(on&&i==r?' r':'')+(!on&&i==s.i?' maybe':'')});
+  document.querySelectorAll('#karr small').forEach((e,i)=>{e.textContent=i==s.i?'i = '+i:i;e.style.cssText=i==s.i?'color:#fff;font-weight:700':''});
+  document.querySelectorAll('#karr em').forEach((e,i)=>e.textContent=s.h[i]==null?'':fmt(s.h[i]));
+  raise('a',s.s,s.e,'Current: '+fmt(s.cur));raise('b',s.L,s.R,s.R<0?'Tallest: none yet':'Tallest: '+b);
+  $('kcur').textContent=fmt(s.cur);$('kbest').textContent=b;$('ksay').textContent=s.t;
+  $('ksrc').replaceChildren(...KCODE[lang].map(([k,t])=>{const d=document.createElement('div');d.textContent=t;if(k==s.k)d.className='hit';return d}));
+  [...$('knotes').children].forEach((e,i)=>e.className=i==KNOTE[s.k]?'hot':'');
+  $('kcpp').setAttribute('aria-pressed',lang=='cpp');$('kpy').setAttribute('aria-pressed',lang=='py');
+  $('kcount').textContent=`Line step ${kc+1} of ${ks.length}`;$('kback').disabled=!kc;$('knext').disabled=end;
+  $('kplay').textContent=kp?'Pause':end?'Play again':'Play';
+}
+function khalt(){clearTimeout(kp);kp=0}
+function goK(n){khalt();kc=Math.max(0,Math.min(ks.length-1,n));drawK()}
+function kloop(){kp=setTimeout(()=>{kc++;if(kc>=ks.length-1){kc=ks.length-1;kp=0}else kloop();drawK()},+$('kspeed').value)}
+$('kplay').onclick=()=>{if(kp)khalt();else{if(kc==ks.length-1)kc=0;kloop()}drawK()};
+$('knext').onclick=()=>goK(kc+1);$('kback').onclick=()=>goK(kc-1);$('kreset').onclick=()=>goK(0);
+$('kcpp').onclick=()=>{lang='cpp';drawK();drawCode()};$('kpy').onclick=()=>{lang='py';drawK();drawCode()};
+
+const PAGES={'#brute-force':2,'#building-game':3,'#kadane':4};
+function route(){const n=PAGES[location.hash]||1;for(const i of[1,2,3,4])$('page'+i).hidden=i!=n;$('pop').replaceChildren();
+  if(n!=2){halt();drawRun();chalt();drawCode()}
+  if(n!=4)khalt();drawK();
+  if(n>1)$('h'+n).focus({preventScroll:true});scrollTo(0,0)}
+addEventListener('hashchange',route);
+
+// ---- set up a line of coins ----
+function load(b){
+  a=b;top=find(a);mine=null;$('mine').textContent='';$('err').textContent='';$('nums').value=a.join(', ');
+  $('game').innerHTML=cols('button');setRuns();setCode();setTown();setKadane();clearSel();
+}
+$('form').onsubmit=e=>{e.preventDefault();
+  const b=$('nums').value.replace(/−/g,'-').split(/[\s,]+/).filter(Boolean).map(Number);
+  if(b.length<2||b.length>14||b.some(v=>!Number.isInteger(v)||Math.abs(v)>99)){$('err').textContent='Enter 2 to 14 whole numbers between −99 and 99, separated by commas.';return}
+  load(b.map(v=>v||0))};
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>load(b.dataset.p.split(',').map(Number)));
+const start=d=>{load(Array.isArray(d?.a)?d.a:a);if(d?.mine!=null){mine=d.mine;$('mine').textContent='Your best: '+fmt(mine)}if(d?.nums)$('nums').value=d.nums;goRun(d?.k||0);if(d?.lang)lang=d.lang;goCode(d?.c||0);goK(d?.kc||0);if(d?.tall!=null&&d.a){tall=d.tall;$('tmine').textContent='Your tallest: '+fmt(tall)}route()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({a,mine,k,c,kc,lang,tall,nums:$('nums').value}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}</script>
+</body></html>
